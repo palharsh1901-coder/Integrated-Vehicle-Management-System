@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0b0d">
+<script>
+/* apply saved / system theme before first paint (no flash) */
+(function () {
+    var t = null;
+    try { t = localStorage.getItem('theme'); } catch (e) {}
+    if (t !== 'light' && t !== 'dark') {
+        t = (window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
+    }
+    document.documentElement.setAttribute('data-theme', t);
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute('content', t === 'light' ? '#f4f5f8' : '#0a0b0d');
+})();
+</script>
+<title>Vehicle History & Insurance Check</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+:root {
+    color-scheme: dark;
+    --bg:#0a0b0d; --panel:#131519; --tile:#1a1d23; --line:#262a32; --text:#eceef2; --muted:#8b93a1;
+    --gold:#f7c61a; --gold-dim:rgba(247,198,26,.14);
+    --good:#3ddc84; --good-bg:rgba(61,220,132,.13); --bad:#ff6b6b; --bad-bg:rgba(255,107,107,.14); --warn:#f7c61a; --warn-bg:rgba(247,198,26,.14); --info:#7db4ff; --info-bg:rgba(125,180,255,.12);
+    --plate:#f7c61a; --plate-border:#fff; --shadow:rgba(0,0,0,.5); --glow:rgba(247,198,26,.10);
+}
+/* light theme */
+:root[data-theme="light"] {
+    color-scheme: light;
+    --bg:#f4f5f8; --panel:#ffffff; --tile:#eef0f4; --line:#d9dce3; --text:#16181d; --muted:#5b6472;
+    --gold:#a67c00; --gold-dim:rgba(247,198,26,.28);
+    --good:#12804a; --good-bg:rgba(18,128,74,.12); --bad:#c62828; --bad-bg:rgba(198,40,40,.10); --warn:#8a6100; --warn-bg:rgba(247,198,26,.22); --info:#1b57b0; --info-bg:rgba(27,87,176,.09);
+    --plate:#f7c61a; --plate-border:#16181d; --shadow:rgba(20,30,50,.12); --glow:rgba(247,198,26,.18);
+}
+html { transition:background-color .2s; }
+body, .search-box, .card, .summary, .stat, .tile, .btn, .nav a { transition:background-color .2s, border-color .2s, color .2s; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 "Public Sans", system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
+body::before { content:""; position:fixed; inset:0; z-index:-1; background:radial-gradient(700px 360px at 80% -5%, var(--glow), transparent 65%); }
+a { color:var(--gold); }
+:focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
+.container { max-width:920px; margin:0 auto; padding:24px 16px 72px; }
+
+/* nav + hero */
+.nav { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:40px; }
+.brand { font-weight:700; display:flex; align-items:center; gap:10px; }
+.brand i { font-style:normal; background:var(--gold); color:#000; width:34px; height:34px; border-radius:9px; display:grid; place-items:center; }
+.nav-right { display:flex; align-items:center; gap:10px; }
+.theme-btn { font:inherit; font-size:15px; font-weight:500; display:inline-flex; align-items:center; gap:8px; cursor:pointer; color:var(--text); border:1px solid var(--line); background:var(--panel); padding:8px 14px; border-radius:999px; }
+.theme-btn:hover { border-color:var(--gold); color:var(--gold); }
+.theme-btn .ti { font-size:17px; line-height:1; }
+.nav a { text-decoration:none; color:var(--text); border:1px solid var(--line); background:var(--panel); padding:8px 16px; border-radius:999px; font-size:15px; font-weight:500; }
+.nav a:hover { border-color:var(--gold); color:var(--gold); }
+h1 { margin:0 0 10px; font-size:clamp(28px,5vw,46px); line-height:1.1; font-weight:700; letter-spacing:-.025em; max-width:640px; }
+.sub { margin:0 0 28px; color:var(--muted); max-width:560px; }
+
+/* search */
+.search-box { background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:22px; margin-bottom:24px; box-shadow:0 20px 60px var(--shadow); }
+.plate-wrap { display:flex; gap:12px; flex-wrap:wrap; }
+.plate { flex:1 1 300px; min-width:0; display:flex; align-items:center; height:72px; border:3px solid var(--plate-border); border-radius:12px; overflow:hidden; background:var(--plate); position:relative; }
+.plate:focus-within { box-shadow:0 0 0 4px rgba(247,198,26,.4); }
+.plate .ind { align-self:stretch; background:#1d3f9e; color:#fff; width:46px; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:11px; font-weight:700; gap:2px; }
+.plate .ind b { font-size:15px; }
+#plate { flex:1; min-width:0; height:100%; border:0; background:transparent; color:#111; font:700 40px "Barlow Condensed","Arial Narrow",sans-serif; letter-spacing:.12em; text-align:center; text-transform:uppercase; padding:0 36px 0 10px; }
+#plate::placeholder { color:rgba(0,0,0,.38); font-weight:600; letter-spacing:.06em; }
+#plate:focus-visible { outline:none; }
+#clearBtn { position:absolute; right:8px; width:28px; height:28px; border-radius:50%; border:0; background:rgba(0,0,0,.18); color:#111; font-size:16px; line-height:1; cursor:pointer; display:none; }
+.btn { font:inherit; font-weight:600; padding:11px 20px; border-radius:10px; border:1px solid var(--line); background:var(--tile); color:var(--text); cursor:pointer; }
+.btn:hover { border-color:var(--gold); }
+.btn.primary { background:var(--gold); color:#111; border-color:var(--gold); }
+.btn.primary:hover { background:#ffd84a; }
+.btn:disabled { opacity:.6; cursor:wait; }
+.plate-wrap .btn.primary { height:72px; padding:0 36px; font-size:17px; border-radius:12px; }
+.hint { margin:12px 0 0; font-size:14px; color:var(--muted); }
+kbd { background:var(--tile); border:1px solid var(--line); border-radius:5px; padding:0 6px; font:inherit; font-size:13px; }
+
+.recent { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:14px; font-size:14px; color:var(--muted); }
+.recent button { font:600 14px "Barlow Condensed",sans-serif; letter-spacing:.08em; background:var(--tile); color:var(--text); border:1px solid var(--line); border-radius:999px; padding:4px 12px; cursor:pointer; }
+.recent button:hover { border-color:var(--gold); color:var(--gold); }
+.recent .clear { background:none; border:0; color:var(--muted); font:inherit; text-decoration:underline; padding:0; letter-spacing:0; }
+
+details.more { margin-top:14px; background:var(--tile); border-radius:12px; padding:12px 16px; }
+details.more summary { cursor:pointer; font-weight:600; }
+.optional { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:12px; }
+.optional label { font-size:14px; color:var(--muted); }
+.optional input { width:100%; margin-top:4px; padding:11px 12px; font:inherit; color:var(--text); border:1px solid var(--line); border-radius:10px; background:var(--bg); }
+.scan-body { margin-top:12px; display:flex; flex-direction:column; gap:10px; align-items:flex-start; }
+.scan-actions { display:flex; gap:10px; flex-wrap:wrap; }
+.scan-body input[type=file] { color:var(--muted); max-width:100%; }
+#ocrStatus { margin:0; font-size:14px; color:var(--muted); }
+#preview { max-width:100%; width:320px; border-radius:10px; border:1px solid var(--line); }
+.cam-wrap { position:relative; width:100%; max-width:420px; aspect-ratio:4/3; background:#000; border-radius:12px; overflow:hidden; border:1px solid var(--line); }
+#cam { width:100%; height:100%; object-fit:cover; display:block; }
+.cam-guide { position:absolute; left:8%; right:8%; top:34%; bottom:34%; border:2px dashed var(--plate); border-radius:8px; box-shadow:0 0 0 9999px rgba(0,0,0,.35); pointer-events:none; }
+
+/* result summary */
+.summary { background:var(--panel); border:1px solid var(--line); border-radius:18px; overflow:hidden; margin-bottom:16px; }
+.verdict { display:flex; align-items:center; gap:10px; padding:14px 22px; font-weight:700; font-size:18px; background:var(--warn-bg); color:var(--warn); }
+.verdict.good { background:var(--good-bg); color:var(--good); } .verdict.bad { background:var(--bad-bg); color:var(--bad); }
+.verdict::before { content:""; width:12px; height:12px; border-radius:50%; background:currentColor; box-shadow:0 0 12px currentColor; }
+.verdict.big { font-size:22px; justify-content:center; border-radius:18px; padding:24px; margin-bottom:16px; }
+.sum-body { display:flex; align-items:center; gap:20px; padding:20px 22px; flex-wrap:wrap; }
+.plate-sm { background:var(--plate); color:#111; border:2px solid var(--plate-border); border-radius:8px; padding:6px 18px; font:700 30px "Barlow Condensed","Arial Narrow",sans-serif; letter-spacing:.1em; white-space:nowrap; }
+.sum-title { font-size:21px; font-weight:700; line-height:1.3; }
+.sum-sub { color:var(--muted); font-size:15px; }
+.actions { margin-left:auto; display:flex; gap:8px; flex-wrap:wrap; }
+
+/* quick stat tiles */
+.stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:16px; }
+.stat { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px 16px; display:flex; flex-direction:column; gap:6px; }
+.stat span:first-child { font-size:13px; color:var(--muted); }
+
+/* cards */
+.card { background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:22px; margin-bottom:16px; }
+.card h2 { margin:0 0 16px; font-size:18px; font-weight:700; display:flex; align-items:center; gap:10px; }
+.card h2 .ic { width:34px; height:34px; border-radius:10px; display:grid; place-items:center; font-size:17px; background:var(--info-bg); }
+.card h2 .ic.g { background:var(--good-bg); } .card h2 .ic.y { background:var(--warn-bg); } .card h2 .ic.r { background:var(--bad-bg); }
+.card h3 { margin:18px 0 6px; font-size:16px; }
+.grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.grid p { margin:0; background:var(--tile); border-radius:12px; padding:11px 14px; display:flex; flex-direction:column; gap:3px; font-weight:600; overflow-wrap:anywhere; }
+.grid p b { font-size:13px; font-weight:500; color:var(--muted); }
+
+.pill { display:inline-flex; align-items:center; gap:7px; width:fit-content; padding:3px 11px; border-radius:999px; font-size:14px; font-weight:600; background:var(--line); color:var(--text); }
+.pill::before { content:""; width:8px; height:8px; border-radius:50%; background:currentColor; }
+.pill.good { background:var(--good-bg); color:var(--good); } .pill.bad { background:var(--bad-bg); color:var(--bad); } .pill.warn { background:var(--warn-bg); color:var(--warn); }
+
+.error { background:var(--bad-bg); color:var(--bad); border-left:5px solid var(--bad); padding:14px 16px; border-radius:12px; margin-bottom:16px; font-weight:500; }
+.note { background:var(--info-bg); color:var(--info); padding:12px 14px; border-radius:12px; margin:14px 0 0; font-size:15px; }
+.warn { background:var(--warn-bg); color:var(--warn); border-left:5px solid var(--gold); padding:12px 14px; border-radius:12px; margin-bottom:16px; font-weight:500; }
+
+.table-wrap { overflow-x:auto; border:1px solid var(--line); border-radius:12px; }
+table { width:100%; border-collapse:collapse; font-size:15px; }
+th,td { padding:10px 14px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
+th { font-size:13px; font-weight:600; color:var(--muted); background:var(--tile); }
+tr:last-child td { border-bottom:0; }
+tr.sel td { background:var(--gold-dim); }
+.bar { display:inline-block; vertical-align:middle; width:70px; height:6px; margin-left:8px; background:var(--line); border-radius:3px; overflow:hidden; }
+.bar i { display:block; height:100%; background:var(--gold); }
+
+/* section bar (Vehicle / Insurance / ...) */
+.secbar { position:sticky; top:58px; z-index:40; display:flex; gap:8px; overflow-x:auto; padding:10px 0; margin:0 0 6px; background:var(--bg); }
+.secbar button { font:inherit; font-weight:600; font-size:14px; white-space:nowrap; cursor:pointer; padding:8px 14px; border-radius:999px; border:1px solid var(--line); background:var(--panel); color:var(--muted); }
+.secbar button:hover { color:var(--text); border-color:var(--gold); }
+.secbar button[aria-selected="true"] { background:var(--gold); border-color:var(--gold); color:#111; }
+[data-section][hidden] { display:none; }
+@media print { .secbar { display:none !important; } [data-section][hidden] { display:block !important; } }
+/* top bar */
+.topbar { position:sticky; top:0; z-index:50; background:var(--panel); border-bottom:1px solid var(--line); }
+.topbar-in { max-width:920px; margin:0 auto; padding:10px 16px; display:flex; align-items:center; gap:6px; overflow-x:auto; }
+.topbar .brand { margin-right:auto; white-space:nowrap; }
+.topbar .tab, .topbar .navlink { font:inherit; font-weight:600; font-size:15px; padding:8px 16px; border-radius:999px; border:0; background:transparent; color:var(--muted); cursor:pointer; white-space:nowrap; text-decoration:none; }
+.topbar .tab:hover, .topbar .navlink:hover { color:var(--text); background:var(--tile); }
+.topbar .tab[aria-selected="true"], .topbar .navlink[aria-current="page"] { background:var(--gold); color:#111; }
+.topbar .theme-btn { margin-left:6px; white-space:nowrap; }
+@media (max-width:640px) { .topbar .brand span, #themeLabel { display:none; } .topbar .tab, .topbar .navlink { padding:8px 12px; } .topbar-in { gap:2px; } }
+/* tabs + add-vehicle form */
+.tabs { display:flex; gap:6px; margin:0 0 20px; padding:5px; background:var(--panel); border:1px solid var(--line); border-radius:14px; width:fit-content; max-width:100%; }
+.tab { font:inherit; font-weight:600; font-size:15px; padding:9px 20px; border-radius:10px; border:0; background:transparent; color:var(--muted); cursor:pointer; white-space:nowrap; }
+.tab:hover { color:var(--text); }
+.tab[aria-selected="true"] { background:var(--gold); color:#111; }
+.tabpanel[hidden] { display:none; }
+.addgrid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+.fld { display:flex; flex-direction:column; gap:4px; font-size:14px; color:var(--muted); min-width:0; }
+.fld.span { grid-column:1/-1; }
+.fld em { color:var(--bad); font-style:normal; }
+.fld input, .fld textarea { width:100%; padding:11px 12px; font:inherit; color:var(--text); border:1px solid var(--line); border-radius:10px; background:var(--bg); }
+.fld textarea { min-height:84px; resize:vertical; }
+.fld input:focus-visible, .fld textarea:focus-visible { outline:3px solid var(--gold); outline-offset:1px; }
+.fld input.plate-in { font:700 22px "Barlow Condensed","Arial Narrow",sans-serif; letter-spacing:.1em; text-transform:uppercase; }
+.form-actions { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:4px; }
+.ok { background:var(--good-bg); color:var(--good); border-left:5px solid var(--good); padding:14px 16px; border-radius:12px; margin-bottom:16px; font-weight:500; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+@media (max-width:640px) { .addgrid { grid-template-columns:1fr; } .tabs { width:100%; } .tab { flex:1; padding:9px 10px; } }
+/* history: photos + timeline */
+.photo-main { position:relative; background:#000; border-radius:14px; overflow:hidden; border:1px solid var(--line); }
+.photo-main img { display:block; width:100%; max-height:460px; object-fit:contain; background:#000; }
+.photo-cap { position:absolute; left:0; right:0; bottom:0; padding:10px 14px; font-size:14px; color:#fff; background:linear-gradient(transparent, rgba(0,0,0,.75)); }
+.thumbs { display:flex; gap:10px; overflow-x:auto; padding:12px 0 4px; }
+.thumbs button { flex:0 0 auto; padding:0; border:2px solid var(--line); border-radius:10px; overflow:hidden; background:var(--tile); cursor:pointer; width:96px; height:72px; }
+.thumbs button img { width:100%; height:100%; object-fit:cover; display:block; }
+.thumbs button[aria-current="true"] { border-color:var(--gold); }
+.nophoto { background:var(--tile); border:1px dashed var(--line); border-radius:14px; padding:34px 16px; text-align:center; color:var(--muted); }
+.nophoto span { display:block; font-size:34px; margin-bottom:6px; }
+.photo-form { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:14px; }
+.photo-form input[type=file] { color:var(--muted); max-width:100%; }
+.timeline { list-style:none; margin:0; padding:0 0 0 6px; border-left:2px solid var(--line); }
+.timeline li { position:relative; display:flex; gap:12px; padding:0 0 18px 22px; }
+.timeline li:last-child { padding-bottom:0; }
+.tl-ic { position:absolute; left:-17px; top:0; width:32px; height:32px; border-radius:50%; display:grid; place-items:center; font-size:15px; background:var(--info-bg); border:2px solid var(--panel); }
+.tl.good .tl-ic { background:var(--good-bg); } .tl.bad .tl-ic { background:var(--bad-bg); } .tl.warn .tl-ic { background:var(--warn-bg); }
+.tl-top { display:flex; gap:10px; flex-wrap:wrap; align-items:baseline; justify-content:space-between; }
+.tl-top span { font-size:13px; color:var(--muted); white-space:nowrap; }
+.tl-det { color:var(--muted); font-size:15px; overflow-wrap:anywhere; }
+.tl > div { flex:1; min-width:0; }
+/* search history tab */
+.hist-list { list-style:none; margin:0; padding:0; display:grid; gap:10px; }
+.hist-row { display:flex; gap:14px; align-items:center; background:var(--tile); border-radius:14px; padding:12px 14px; }
+.hist-thumb { width:84px; height:62px; border-radius:10px; object-fit:cover; background:#000; flex:0 0 auto; }
+.hist-thumb.ph { display:grid; place-items:center; font-size:24px; background:var(--line); }
+.hist-main { flex:1; min-width:0; }
+.hist-plate { font:700 24px "Barlow Condensed","Arial Narrow",sans-serif; letter-spacing:.08em; line-height:1.1; }
+.hist-sub { color:var(--muted); font-size:14px; overflow-wrap:anywhere; }
+.hist-side { display:flex; flex-direction:column; align-items:flex-end; gap:6px; flex:0 0 auto; }
+.hist-head { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+@media (max-width:640px) { .hist-row { flex-wrap:wrap; } .hist-side { flex-direction:row; align-items:center; width:100%; justify-content:space-between; } }
+.toast { position:fixed; left:50%; bottom:28px; transform:translate(-50%,20px); background:var(--gold); color:#111; font-weight:600; padding:10px 18px; border-radius:999px; opacity:0; pointer-events:none; transition:.2s; }
+.toast.show { opacity:1; transform:translate(-50%,0); }
+
+@media (max-width:640px) {
+    .container { padding-top:16px; } .nav { margin-bottom:28px; }
+    .search-box,.card { padding:16px; }
+    .plate { height:60px; } #plate { font-size:32px; } .plate .ind { width:38px; }
+    .plate-wrap .btn.primary { width:100%; height:52px; }
+    .optional,.grid,.stats { grid-template-columns:1fr; }
+    .plate-sm { font-size:26px; } .actions { margin-left:0; width:100%; }
+}
+@media print {
+    :root { color-scheme:light; --bg:#fff; --panel:#fff; --tile:#f2f3f5; --line:#d5d8de; --text:#111; --muted:#555; --gold:#c99d00; --good:#116a3a; --bad:#a51d1d; --warn:#7a5500; --info:#1b4a8a; }
+    body::before,.nav,.topbar,.search-box,.actions,.toast,.recent { display:none !important; }
+    .plate-sm { background:#f7c61a; border-color:#111; }
+}
+</style>
+</head>
+
+<body>
+
+{# Colours a status word: green for good, red for bad, amber otherwise. Adjust the word lists to match your data. #}
+{% macro tone(v) -%}
+{%- set s = (v or '')|string|lower -%}
+{%- if s in ['', 'none', 'n/a', '-'] -%}
+{%- elif ['not', 'expired', 'stolen', 'shred', 'reject', 'block', 'deny', 'suspend', 'cancel', 'lapsed', 'invalid', 'high', 'critical', 'severe', 'flagged']|select('in', s)|list|length > 0 -%}bad
+{%- elif ['valid', 'active', 'clear', 'approv', 'safe', 'recovered', 'ok', 'registered', 'low', 'closed']|select('in', s)|list|length > 0 -%}good
+{%- else -%}warn
+{%- endif -%}
+{%- endmacro %}
+
+{# One input for the add-vehicle form. Re-fills the value if the server sends the form back after an error. #}
+{% macro f(name, label, type='text', req=False, list=None, span=False, ph='') -%}
+<label class="fld{% if span %} span{% endif %}">{{ label }}{% if req %} <em>*</em>{% endif %}
+    <input type="{{ type }}" name="{{ name }}" value="{{ (form or {}).get(name, '') }}"{% if req %} required{% endif %}{% if list %} list="dl_{{ list }}"{% endif %}{% if ph %} placeholder="{{ ph }}"{% endif %}{% if name == 'vehicle_number' %} class="plate-in" id="newPlate" autocomplete="off" autocapitalize="characters" spellcheck="false"{% else %} autocomplete="off"{% endif %}>
+</label>
+{%- endmacro %}
+
+{% set add_open = add_success or add_error %}
+{# Top bar (taskbar). Search / Add act as tabs on the main page; on the cleansing page they are plain links back. #}
+{% macro navitem(id, tab, label, selected) -%}
+{%- if cleanse -%}
+<a class="tab" id="{{ id }}" data-tab="{{ tab }}" href="{{ '/' if tab == 'search' else '/#' ~ tab }}" aria-selected="false">{{ label }}</a>
+{%- else -%}
+<button type="button" class="tab" id="{{ id }}" data-tab="{{ tab }}" aria-selected="{{ 'true' if selected else 'false' }}">{{ label }}</button>
+{%- endif -%}
+{%- endmacro %}
+
+<header class="topbar">
+    <nav class="topbar-in" aria-label="Main">
+        <div class="brand"><i>🚗</i><span>Vehicle Check</span></div>
+        {{ navitem('tabBtnSearch', 'search', 'Search', not add_open) }}
+        {{ navitem('tabBtnAdd', 'add', '+ Add vehicle', add_open) }}
+        {{ navitem('tabBtnHistory', 'history', '🕘 History', false) }}
+        <a class="navlink" href="/cleanse"{% if cleanse %} aria-current="page"{% endif %}>Data cleansing</a>
+        <button type="button" class="theme-btn" id="themeBtn" aria-label="Switch theme"><span class="ti" id="themeIcon">🌙</span><span id="themeLabel">Dark</span></button>
+    </nav>
+</header>
+
+<div class="container">
+
+    <h1>Vehicle History & Insurance Check</h1>
+    <p class="sub">Look up registration, insurance, theft and shredding status for any plate across all 5 systems.</p>
+
+    <div class="tabpanel" id="tab-search" role="tabpanel"{% if add_open %} hidden{% endif %}>
+
+    <div class="search-box">
+
+        <form method="POST" action="/" id="searchForm">
+            <input type="hidden" name="scan_image" id="scanImage">
+            <input type="hidden" name="scan_plate" id="scanPlate">
+            <div class="plate-wrap">
+                <div class="plate">
+                    <span class="ind" aria-hidden="true"><b>&#9784;</b>IND</span>
+                    <input type="text" id="plate" name="vehicle_number" placeholder="DL 01 AB 1234"
+                           autocomplete="off" autocapitalize="characters" spellcheck="false"
+                           aria-label="Vehicle number" required>
+                    <button type="button" id="clearBtn" aria-label="Clear plate">&times;</button>
+                </div>
+                <button type="submit" class="btn primary" id="searchBtn">Search</button>
+            </div>
+
+            <details class="more">
+                <summary>Add make, model or color (optional)</summary>
+                <div class="optional">
+                    <label>Make<input type="text" name="make"></label>
+                    <label>Model<input type="text" name="model"></label>
+                    <label>Color<input type="text" name="color"></label>
+                </div>
+            </details>
+            <p class="hint">Press <kbd>/</kbd> to jump to the plate box. Extra details help separate similar plates.</p>
+        </form>
+
+        <div class="recent" id="recent" style="display:none"></div>
+
+        <details class="more">
+            <summary>Scan the plate from an image</summary>
+            <div class="scan-body">
+                <div class="scan-actions">
+                    <label class="btn" for="plateImage" style="display:inline-block">Choose / take photo</label>
+                    <button type="button" class="btn" id="camBtn">Open live camera</button>
+                    <button type="button" class="btn primary" id="snapBtn" style="display:none" disabled>Capture</button>
+                    <button type="button" class="btn" id="stopBtn" style="display:none">Close camera</button>
+                </div>
+                <input type="file" id="plateImage" accept="image/*" capture="environment" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+                <p id="ocrStatus" role="status"></p>
+                <div class="cam-wrap" id="camWrap" style="display:none">
+                    <video id="cam" autoplay playsinline muted></video>
+                    <div class="cam-guide" aria-hidden="true"></div>
+                </div>
+                <canvas id="snap" style="display:none"></canvas>
+                <img id="preview" alt="Plate preview" style="display:none">
+            </div>
+        </details>
+
+    </div>
+
+
+    {% if error %}
+        <div class="error" role="alert">{{ error }}</div>
+    {% endif %}
+
+
+    {% if info.not_registered %}
+        <div class="card">
+            <h2><span class="ic r">🚫</span>Not registered</h2>
+            <p>"{{ info.searched }}" has no registration record. Match scores against the stored plates:</p>
+            {% if info.full_scan %}
+            <p class="sub" style="margin:0 0 12px">All plates of every system were compared
+            ({% for k, v in info.fetched.items() %}{{ k }} {{ v }}{% if not loop.last %}, {% endif %}{% endfor %} rows).</p>
+            {% endif %}
+            {% if info.closest %}
+            <div class="table-wrap">
+            <table>
+                <tr><th>Plate</th><th>Plate score</th><th>Context score</th><th>Final score</th></tr>
+                {% for c in info.closest %}
+                <tr>
+                    <td>{{ c.plate }}</td>
+                    <td>{{ c.plate_score }}%</td>
+                    <td>{{ c.ctx_score if c.ctx_score is not none else "-" }}</td>
+                    <td>{{ c.score }}%<span class="bar"><i style="width:{{ [[c.score|float, 0]|max, 100]|min }}%"></i></span></td>
+                </tr>
+                {% endfor %}
+            </table>
+            </div>
+            {% else %}
+            <p class="sub" style="margin:0">No stored plate is similar to this one.</p>
+            {% endif %}
+        </div>
+        <div class="verdict big bad">Final Decision: NOT REGISTERED</div>
+    {% endif %}
+
+    {% if vehicle %}
+
+        {% if info.ambiguous %}
+        <div class="warn">Two vehicles score almost the same. Add make, model or color to separate them.</div>
+        {% endif %}
+
+        <div class="summary" id="report">
+            <div class="verdict {{ tone(vehicle.final_decision) }}">Final Decision: {{ vehicle.final_decision }}</div>
+            <div class="sum-body">
+                <div class="plate-sm">{{ vehicle.vehicle_number }}</div>
+                <div>
+                    <div class="sum-title">{{ vehicle.vehicle_make }} {{ vehicle.vehicle_model }}</div>
+                    <div class="sum-sub">{{ vehicle.vehicle_color }} &middot; {{ vehicle.vehicle_type }} &middot; {{ vehicle.location }}</div>
+                </div>
+                <div class="actions">
+                    <button type="button" class="btn" id="copyBtn">Copy report</button>
+                    <button type="button" class="btn" id="printBtn">Print / Save PDF</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="stats">
+            <div class="stat"><span>Registration</span><span class="pill {{ tone(vehicle.registration_status) }}">{{ vehicle.registration_status }}</span></div>
+            <div class="stat"><span>Insurance</span><span class="pill {{ tone(vehicle.insurance_status) }}">{{ vehicle.insurance_status }}</span></div>
+            <div class="stat"><span>Theft</span><span class="pill {{ tone(vehicle.theft_status) }}">{{ vehicle.theft_status }}</span></div>
+            {% if vehicle.risk_level %}<div class="stat"><span>Risk level</span><span class="pill {{ tone(vehicle.risk_level) }}">{{ vehicle.risk_level }}</span></div>{% endif %}
+        </div>
+
+        <div class="secbar" id="secbar" role="tablist" aria-label="Report sections">
+            <button type="button" data-filter="all" aria-selected="true">All</button>
+            <button type="button" data-filter="vehicle" aria-selected="false">🚘 Vehicle</button>
+            <button type="button" data-filter="history" aria-selected="false">📸 Photos & timeline</button>
+            <button type="button" data-filter="registration" aria-selected="false">📄 Registration</button>
+            <button type="button" data-filter="insurance" aria-selected="false">🛡️ Insurance</button>
+            <button type="button" data-filter="theft" aria-selected="false">⚠️ Theft / Shredding</button>
+            {% if vehicle.report_status or vehicle.risk_level or vehicle.reason or vehicle.recommended_action or vehicle.report_date %}<button type="button" data-filter="ministry" aria-selected="false">🏛️ Ministry</button>{% endif %}
+            <button type="button" data-filter="matches" aria-selected="false">🔎 Matches</button>
+            <button type="button" data-filter="phase3" aria-selected="false">FK Context</button>
+            <button type="button" data-filter="evidence" aria-selected="false">Unstructured Evidence</button>
+        </div>
+
+
+<!-- PHASE 3: UNSTRUCTURED OCR EVIDENCE -->
+
+<div class="card" data-section="evidence">
+
+    <h2>Phase 3 - Unstructured Image Evidence</h2>
+
+    <p class="warn">
+        IMPORTANT: These images are associated with the searched vehicle's
+        folder label only. OCR and database identity are not verified.
+        Do not treat these images as confirmed vehicle photographs.
+    </p>
+
+    <p>
+        <b>Evidence loading status:</b>
+        {{ vehicle.unstructured_evidence_status }}
+    </p>
+
+    {% if vehicle.unstructured_evidence %}
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px;">
+
+            {% for item in vehicle.unstructured_evidence %}
+
+                <div style="border:1px solid var(--line); border-radius:12px; padding:12px; min-width:0;">
+
+                    {% if item.static_image_path %}
+                        <img
+                            src="{{ url_for('static', filename=item.static_image_path) }}"
+                            alt="Unverified OCR evidence"
+                            loading="lazy"
+                            style="width:100%; max-height:260px; object-fit:contain; border-radius:8px; background:var(--tile);"
+                        >
+                    {% else %}
+                        <p class="error">Image path unavailable.</p>
+                    {% endif %}
+
+                    <h3>Evidence {{ loop.index }}</h3>
+
+                    <p><b>Folder label:</b> {{ item.folder_label }}</p>
+
+                    <p>
+                        <b>Review status:</b>
+                        <span class="pill warn">{{ item.review_status }}</span>
+                    </p>
+
+                    <p>
+                        <b>Identity verified:</b>
+                        NO
+                    </p>
+
+                    <p>
+                        <b>Duplicate image:</b>
+                        {{ "YES" if item.duplicate_image else "NO" }}
+                    </p>
+
+                    {% if item.duplicate_of %}
+                        <p><b>Duplicate of:</b> {{ item.duplicate_of }}</p>
+                    {% endif %}
+
+                    <p><b>OCR candidates:</b></p>
+
+                    {% if item.ocr_candidates %}
+                        <ul>
+                            {% for candidate in item.ocr_candidates %}
+                                <li>{{ candidate }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="sub">No OCR candidate generated.</p>
+                    {% endif %}
+
+                    <p class="note">
+                        {{ item.evidence_warning }}
+                    </p>
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    {% else %}
+
+        <p class="sub">
+            No unstructured image evidence is associated with this folder label.
+        </p>
+
+    {% endif %}
+
+</div>
+
+        <div class="card" data-section="vehicle">
+            <h2><span class="ic">🚘</span>Vehicle Details</h2>
+            <div class="grid">
+                <p><b>Vehicle Number</b> {{ vehicle.vehicle_number }}</p>
+                <p><b>Vehicle Type</b> {{ vehicle.vehicle_type }}</p>
+                <p><b>Make</b> {{ vehicle.vehicle_make }}</p>
+                <p><b>Model</b> {{ vehicle.vehicle_model }}</p>
+                <p><b>Color</b> {{ vehicle.vehicle_color }}</p>
+                <p><b>Location</b> {{ vehicle.location }}</p>
+                <p><b>Captured On</b> {{ vehicle.capture_datetime }}</p>
+                <p><b>Camera ID</b> {{ vehicle.camera_id }}</p>
+            </div>
+        </div>
+
+        <div class="card" data-section="history" id="historyCard">
+            <h2><span class="ic">📸</span>Photos & timeline</h2>
+
+            {% if vehicle.photos %}
+            <div class="photo-main">
+                <img id="mainPhoto" src="{{ url_for('static', filename=vehicle.photos[0].path) }}" alt="Photo of {{ vehicle.vehicle_number }}">
+                <div class="photo-cap" id="mainCap">{{ vehicle.photos[0].source }} &middot; {{ vehicle.photos[0].taken_text }}</div>
+            </div>
+            {% if vehicle.photos|length > 1 %}
+            <div class="thumbs" id="thumbs">
+                {% for p in vehicle.photos %}
+                <button type="button" data-src="{{ url_for('static', filename=p.path) }}" data-cap="{{ p.source }} &middot; {{ p.taken_text }}"{% if loop.first %} aria-current="true"{% endif %} aria-label="Photo {{ loop.index }}"><img src="{{ url_for('static', filename=p.path) }}" alt="" loading="lazy"></button>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% endif %}
+
+            <form method="POST" action="/vehicle_photo" enctype="multipart/form-data" class="photo-form">
+                <input type="hidden" name="plate" value="{{ vehicle.vehicle_number }}">
+                <input type="file" name="photo" accept="image/*" required aria-label="Choose a photo">
+                <button type="submit" class="btn primary">Add photo</button>
+            </form>
+
+            <h3>Timeline</h3>
+            {% if vehicle.timeline %}
+            <ol class="timeline">
+                {% for e in vehicle.timeline %}
+                <li class="tl {{ e.kind }}">
+                    <span class="tl-ic" aria-hidden="true">{{ e.icon }}</span>
+                    <div>
+                        <div class="tl-top"><b>{{ e.title }}</b><span>{{ e.when_text }}</span></div>
+                        <div class="tl-det">{{ e.detail }}</div>
+                    </div>
+                </li>
+                {% endfor %}
+            </ol>
+            {% else %}<p class="sub" style="margin:0">No dated events recorded yet.</p>{% endif %}
+        </div>
+
+        <div class="card" data-section="registration">
+            <h2><span class="ic g">📄</span>Registration Information</h2>
+            <div class="grid">
+                <p><b>Registered On</b> {{ vehicle.registered_on }}</p>
+                <p><b>Authority</b> {{ vehicle.registering_authority }}</p>
+                <p><b>Owner</b> {{ vehicle.owner_name }}</p>
+                <p><b>Vehicle Class</b> {{ vehicle.vehicle_class }}</p>
+                <p><b>Registration Status</b> <span class="pill {{ tone(vehicle.registration_status) }}">{{ vehicle.registration_status }}</span></p>
+            </div>
+        </div>
+
+        <div class="card" data-section="insurance">
+            <h2><span class="ic y">🛡️</span>Insurance Information</h2>
+            <div class="grid">
+                <p><b>Policy ID</b> {{ vehicle.policy_id }}</p>
+                <p><b>Insurer</b> {{ vehicle.insurer_name }}</p>
+                <p><b>Policy Start</b> {{ vehicle.policy_start }}</p>
+                <p><b>Policy Expiry</b> {{ vehicle.policy_expiry }}</p>
+                <p><b>Premium</b> {{ vehicle.premium }}</p>
+                <p><b>Insurance Status</b> <span class="pill {{ tone(vehicle.insurance_status) }}">{{ vehicle.insurance_status }}</span></p>
+            </div>
+        </div>
+
+        <div class="card" data-section="theft">
+            <h2><span class="ic r">⚠️</span>Theft / Shredding Information</h2>
+            <div class="grid">
+                <p><b>Theft Status</b> <span class="pill {{ tone(vehicle.theft_status) }}">{{ vehicle.theft_status }}</span></p>
+                <p><b>Recovery Status</b> <span class="pill {{ tone(vehicle.recovery_status) }}">{{ vehicle.recovery_status }}</span></p>
+                <p><b>Shredding Status</b> <span class="pill {{ tone(vehicle.shredding_status) }}">{{ vehicle.shredding_status }}</span></p>
+                <p><b>Shredding Date</b> {{ vehicle.shredding_date }}</p>
+            </div>
+        </div>
+
+        {% if vehicle.report_status or vehicle.risk_level or vehicle.reason or vehicle.recommended_action or vehicle.report_date %}
+        <div class="card" data-section="ministry">
+            <h2><span class="ic y">🏛️</span>Ministry Report</h2>
+            <div class="grid">
+                <p><b>Report Date</b> {{ vehicle.report_date }}</p>
+                <p><b>Report Status</b> <span class="pill {{ tone(vehicle.report_status) }}">{{ vehicle.report_status }}</span></p>
+                <p><b>Risk Level</b> <span class="pill {{ tone(vehicle.risk_level) }}">{{ vehicle.risk_level }}</span></p>
+                <p><b>Recommended Action</b> {{ vehicle.recommended_action }}</p>
+                <p style="grid-column:1/-1"><b>Reason</b> {{ vehicle.reason }}</p>
+            </div>
+        </div>
+        {% endif %}
+
+
+
+<!-- PHASE 3: FK-PK RELATIONSHIP CONTEXT -->
+
+<div class="card" data-section="phase3">
+
+    <h2>Phase 3 - Federated FK Context Discovery</h2>
+
+    <p class="sub">
+        Additional vehicle information discovered by traversing
+        primary-key and foreign-key relationships across five databases.
+    </p>
+
+    <p>
+        <b>Discovery Status:</b>
+
+        {% if vehicle.phase3_context_status == "SUCCESS" %}
+            <span class="pill good">SUCCESS</span>
+        {% else %}
+            <span class="pill bad">
+                {{ vehicle.phase3_context_status }}
+            </span>
+        {% endif %}
+    </p>
+
+    {% if vehicle.phase3_context %}
+
+        {% for source, details in vehicle.phase3_context.items() %}
+
+        <div style="margin-top:24px; padding-top:16px; border-top:1px solid var(--line);">
+
+            <h3>{{ source|upper }} DATABASE</h3>
+
+            <p class="sub">
+                Parent record IDs:
+                {{ details.parent_ids|join(', ') if details.parent_ids else 'No matching parent record' }}
+            </p>
+
+            <p>
+                <b>Total related records:</b>
+                {{ details.total_related_records }}
+            </p>
+
+            {% for relationship, rows in details.related.items() %}
+
+                <div style="margin:14px 0;">
+
+                    <h4>
+                        {{ relationship|replace('_', ' ')|title }}
+                        ({{ rows|length }})
+                    </h4>
+
+                    {% if rows %}
+
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Field</th>
+                                        <th>Value</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+
+                                    {% for record in rows %}
+
+                                        <tr>
+                                            <td colspan="2">
+                                                <b>Related Record {{ loop.index }}</b>
+                                            </td>
+                                        </tr>
+
+                                        {% for field, value in record.items() %}
+
+                                            <tr>
+                                                <td>{{ field|replace('_', ' ')|title }}</td>
+                                                <td>{{ value if value is not none else 'NULL' }}</td>
+                                            </tr>
+
+                                        {% endfor %}
+
+                                    {% endfor %}
+
+                                </tbody>
+                            </table>
+                        </div>
+
+                    {% else %}
+
+                        <p class="sub">
+                            No related records available.
+                        </p>
+
+                    {% endif %}
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <p class="sub">
+            No additional FK-related context was retrieved.
+        </p>
+
+    {% endif %}
+
+</div>
+            <div class="card" data-section="matches">
+            <h2><span class="ic">🔎</span>Approximate matches for "{{ info.searched }}"</h2>
+            <div class="table-wrap">
+            <table>
+                <tr><th>Plate</th><th>Plate score</th><th>Context score</th><th>Final</th><th>Found in</th></tr>
+                {% for m in info.matches %}
+                <tr{% if loop.first %} class="sel"{% endif %}>
+                    <td>{{ m.plate }}{% if loop.first %} (selected){% endif %}</td>
+                    <td>{{ m.plate_score }}%</td>
+                    <td>{{ m.ctx_score if m.ctx_score is not none else "-" }}</td>
+                    <td>{{ m.score }}%<span class="bar"><i style="width:{{ [[m.score|float, 0]|max, 100]|min }}%"></i></span></td>
+                    <td>{{ m.sources | join(", ") }}</td>
+                </tr>
+                {% endfor %}
+            </table>
+            </div>
+            {% if info.fetched %}
+            <p class="sub" style="margin:12px 0 0">{{ "Full tables compared (fallback):" if info.full_scan else "Rows fetched from the databases (only near matches, not full tables):" }}
+            {% for k, v in info.fetched.items() %}{{ k }} {{ v }}{% if not loop.last %} &middot; {% endif %}{% endfor %}</p>
+            {% endif %}
+            {% if info.variants %}
+            <p class="note">Noisy records found for this vehicle:
+            {% for v in info.variants %}{{ v.source }}: {{ v.recorded }}{% if not loop.last %}, {% endif %}{% endfor %}.
+            Use Data cleansing to fix them.</p>
+            {% endif %}
+        </div>
+
+    {% endif %}
+
+    {% if cleanse %}
+        <div class="card">
+            <h2><span class="ic">🧹</span>Data cleansing {{ "applied" if cleanse.applied else "preview" }}</h2>
+            {% if cleanse.plan %}
+            <div class="table-wrap">
+            <table>
+                <tr><th>Table</th><th>Column</th><th>Old</th><th>New</th><th>Reason</th></tr>
+                {% for p in cleanse.plan %}
+                <tr><td>{{ p.table }}</td><td>{{ p.col }}</td><td>{{ p.old }}</td><td>{{ p.new }}</td><td>{{ p.reason }}</td></tr>
+                {% endfor %}
+            </table>
+            </div>
+            {% else %}<p>No noisy or inconsistent records found.</p>{% endif %}
+            {% if cleanse.anomalies %}
+            <h3>Needs manual review</h3>
+            <ul>{% for a in cleanse.anomalies %}<li>{{ a }}</li>{% endfor %}</ul>
+            {% endif %}
+            {% if not cleanse.applied and cleanse.plan %}
+            <form method="POST" action="/cleanse" style="margin-top:16px"><button type="submit" class="btn primary">Apply these changes</button></form>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    </div><!-- /tab-search -->
+
+    <div class="tabpanel" id="tab-add" role="tabpanel"{% if not add_open %} hidden{% endif %}>
+
+        {% if add_success %}
+        <div class="ok" role="status"><span>{{ add_success }}</span>
+            {% if added_plate %}<button type="button" class="btn" id="checkAddedBtn" data-plate="{{ added_plate }}">Check this vehicle</button>{% endif %}
+        </div>
+        {% endif %}
+        {% if add_error %}<div class="error" role="alert">{{ add_error }}</div>{% endif %}
+
+        <form method="POST" action="/add_vehicle" id="addForm" autocomplete="off" enctype="multipart/form-data">
+
+            <div class="card">
+                <h2><span class="ic">🚘</span>Vehicle Details</h2>
+                <div class="addgrid">
+                    {{ f('vehicle_number', 'Vehicle Number', req=True, ph='DL 01 AB 1234') }}
+                    {{ f('vehicle_type', 'Vehicle Type', list='vtype', ph='Car, Bike, Truck...') }}
+                    {{ f('vehicle_make', 'Make', req=True) }}
+                    {{ f('vehicle_model', 'Model', req=True) }}
+                    {{ f('vehicle_color', 'Color') }}
+                    {{ f('location', 'Location') }}
+                    {{ f('capture_datetime', 'Captured On', type='datetime-local') }}
+                    {{ f('camera_id', 'Camera ID') }}
+                </div>
+            </div>
+
+            <div class="card">
+                <h2><span class="ic">📷</span>Vehicle Photo</h2>
+                <div class="scan-body"><input type="file" name="photo" accept="image/*"><p class="sub" style="margin:0;font-size:14px">Optional. It appears in the History section of this vehicle.</p></div>
+            </div>
+
+            <div class="card">
+                <h2><span class="ic g">📄</span>Registration Information</h2>
+                <div class="addgrid">
+                    {{ f('registered_on', 'Registered On', type='date') }}
+                    {{ f('registering_authority', 'Authority') }}
+                    {{ f('owner_name', 'Owner') }}
+                    {{ f('vehicle_class', 'Vehicle Class') }}
+                    {{ f('registration_status', 'Registration Status', list='regstat', ph='Valid / Expired') }}
+                </div>
+            </div>
+
+            <div class="card">
+                <h2><span class="ic y">🛡️</span>Insurance Information</h2>
+                <div class="addgrid">
+                    {{ f('policy_id', 'Policy ID') }}
+                    {{ f('insurer_name', 'Insurer') }}
+                    {{ f('policy_start', 'Policy Start', type='date') }}
+                    {{ f('policy_expiry', 'Policy Expiry', type='date') }}
+                    {{ f('premium', 'Premium', type='number') }}
+                    {{ f('insurance_status', 'Insurance Status', list='insstat', ph='Active / Expired') }}
+                </div>
+            </div>
+
+            <div class="card">
+                <h2><span class="ic r">⚠️</span>Theft / Shredding Information</h2>
+                <div class="addgrid">
+                    {{ f('theft_status', 'Theft Status', list='theftstat', ph='Clear / Stolen') }}
+                    {{ f('recovery_status', 'Recovery Status', list='recstat') }}
+                    {{ f('shredding_status', 'Shredding Status', list='shredstat') }}
+                    {{ f('shredding_date', 'Shredding Date', type='date') }}
+                </div>
+            </div>
+
+            <div class="card">
+                <h2><span class="ic y">🏛️</span>Ministry Report</h2>
+                <div class="addgrid">
+                    {{ f('report_date', 'Report Date', type='date') }}
+                    {{ f('report_status', 'Report Status') }}
+                    {{ f('risk_level', 'Risk Level', list='risk', ph='Low / Medium / High') }}
+                    {{ f('recommended_action', 'Recommended Action', span=True) }}
+                    <label class="fld span">Reason<textarea name="reason">{{ (form or {}).get('reason', '') }}</textarea></label>                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn primary" id="addBtn">Save vehicle</button>
+                <button type="reset" class="btn" id="resetAddBtn">Reset form</button>
+                <span class="sub" style="margin:0;font-size:14px"><em style="color:var(--bad);font-style:normal">*</em> required</span>
+            </div>
+        </form>
+
+        <datalist id="vtype"><option value="Car"><option value="Bike"><option value="Scooter"><option value="Truck"><option value="Bus"><option value="Auto"></datalist>
+        <datalist id="regstat"><option value="Valid"><option value="Expired"><option value="Suspended"></datalist>
+        <datalist id="insstat"><option value="Active"><option value="Expired"></datalist>
+        <datalist id="theftstat"><option value="Clear"><option value="Stolen"></datalist>
+        <datalist id="recstat"><option value="Recovered"><option value="Not recovered"><option value="N/A"></datalist>
+        <datalist id="shredstat"><option value="Active"><option value="Shredded"></datalist>
+        <datalist id="risk"><option value="Low"><option value="Medium"><option value="High"></datalist>
+    </div><!-- /tab-add -->
+
+    <div class="tabpanel" id="tab-history" role="tabpanel" hidden>
+        <div class="card">
+            <div class="hist-head">
+                <h2 style="margin:0"><span class="ic">🕘</span>Search history</h2>
+                {% if recent_searches %}
+                <form method="POST" action="/history/clear" onsubmit="return confirm('Clear the whole search history?')">
+                    <button type="submit" class="btn">Clear history</button>
+                </form>
+                {% endif %}
+            </div>
+            {% if recent_searches %}
+            <p class="sub" style="margin:0 0 14px">Your last {{ recent_searches|length }} search{{ '' if recent_searches|length == 1 else 'es' }}, newest first.</p>
+            <ul class="hist-list">
+                {% for s in recent_searches %}
+                <li class="hist-row">
+                    {% if s.photo %}<img class="hist-thumb" src="{{ url_for('static', filename=s.photo) }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}
+                    <div class="hist-main">
+                        <div class="hist-plate">{{ s.resolved or s.searched }}</div>
+                        <div class="hist-sub">
+                            {% if s.resolved and s.resolved != s.searched %}Searched as {{ s.searched }} &middot; {% endif %}
+                            {% if s.make_model %}{{ s.make_model }} &middot; {% endif %}
+                            {% if s.score is not none %}match {{ s.score }}% &middot; {% endif %}{{ s.when_text }}
+                        </div>
+                    </div>
+                    <div class="hist-side">
+                        <span class="pill {{ tone(s.decision) }}">{{ s.decision }}</span>
+                        <button type="button" class="btn hist-again" data-plate="{{ s.searched }}">Search again</button>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <div class="nophoto"><span>🕘</span>No searches yet. Your last searches will appear here.</div>
+            {% endif %}
+        </div>
+    </div><!-- /tab-history -->
+
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script>
+const plateBox = document.getElementById('plate');
+const statusEl = document.getElementById('ocrStatus');
+const preview = document.getElementById('preview');
+const video = document.getElementById('cam');
+const snapBtn = document.getElementById('snapBtn');
+const canvas = document.getElementById('snap');
+const clearBtn = document.getElementById('clearBtn');
+let stream = null;
+
+/* ---- small helpers ---- */
+function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 1800);
+}
+function syncClear() { clearBtn.style.display = plateBox.value ? 'block' : 'none'; }
+
+plateBox.addEventListener('input', () => {
+    const pos = plateBox.selectionStart;
+    plateBox.value = plateBox.value.toUpperCase();
+    plateBox.setSelectionRange(pos, pos);
+    syncClear();
+});
+clearBtn.addEventListener('click', () => { document.getElementById('scanImage').value = ''; document.getElementById('scanPlate').value = ''; plateBox.value = ''; syncClear(); plateBox.focus(); });
+document.addEventListener('keydown', e => {
+    if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) {
+        e.preventDefault(); plateBox.focus(); plateBox.select();
+    }
+});
+
+/* ---- recent searches (stored in this browser only) ---- */
+const KEY = 'recentPlates';
+function loadRecent() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } }
+function saveRecent(list) { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {} }
+function renderRecent() {
+    const box = document.getElementById('recent');
+    const list = loadRecent();
+    box.innerHTML = '';
+    if (!list.length) { box.style.display = 'none'; return; }
+    box.style.display = 'flex';
+    box.append('Recent:');
+    list.forEach(p => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.textContent = p;
+        b.onclick = () => { plateBox.value = p; syncClear(); plateBox.focus(); };
+        box.append(b);
+    });
+    const c = document.createElement('button');
+    c.type = 'button'; c.className = 'clear'; c.textContent = 'Clear';
+    c.onclick = () => { saveRecent([]); renderRecent(); };
+    box.append(c);
+}
+document.getElementById('searchForm').addEventListener('submit', () => {
+    const p = plateBox.value.trim().toUpperCase();
+    /* the scanned photo is saved only if the searched plate is exactly the plate read from it */
+    if (p !== document.getElementById('scanPlate').value) {
+        document.getElementById('scanImage').value = '';
+        document.getElementById('scanPlate').value = '';
+    }
+    if (p) saveRecent([p, ...loadRecent().filter(x => x !== p)].slice(0, 5));
+    const btn = document.getElementById('searchBtn');
+    btn.textContent = 'Searching...';
+    setTimeout(() => { btn.disabled = true; }, 0);
+});
+renderRecent();
+
+/* ---- copy / print report ---- */
+const copyBtn = document.getElementById('copyBtn');
+if (copyBtn) {
+    copyBtn.addEventListener('click', async () => {
+        const lines = [document.querySelector('.verdict').textContent.trim(),
+                       document.querySelector('.plate-sm').textContent.trim(), ''];
+        document.querySelectorAll('.card').forEach(card => {
+            const h = card.querySelector('h2'); const ps = card.querySelectorAll('.grid p');
+            if (!h || !ps.length) return;
+            lines.push(h.textContent.trim());
+            ps.forEach(p => lines.push('  ' + p.querySelector('b').textContent.trim() + ': ' +
+                p.textContent.replace(p.querySelector('b').textContent, '').trim()));
+            lines.push('');
+        });
+        try { await navigator.clipboard.writeText(lines.join('\n').trim()); toast('Report copied'); }
+        catch (e) { toast('Copy not allowed in this browser'); }
+    });
+    document.getElementById('printBtn').addEventListener('click', () => window.print());
+}
+
+/* ---- keep a small copy of the scanned photo so it is saved to History on search ---- */
+function fillScan(url) {
+    const im = new Image();
+    im.onload = () => {
+        const s = Math.min(1, 900 / im.width);
+        const c = document.createElement('canvas');
+        c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        document.getElementById('scanImage').value = c.toDataURL('image/jpeg', 0.8);
+    };
+    im.src = url;
+}
+
+/* ---- plate OCR (unchanged logic) ---- */
+function bestPlate(text) {
+    const lines = text.split('\n')
+        .map(l => l.toUpperCase().replace(/[^A-Z0-9]/g, ''))
+        .filter(l => l.length >= 6);
+    if (!lines.length) return '';
+    const ok = lines.filter(l => l.length >= 8 && l.length <= 11);
+    const pool = ok.length ? ok : lines;
+    return pool.sort((a, b) => Math.abs(a.length - 10) - Math.abs(b.length - 10))[0];
+}
+
+async function readPlate(source) {
+    document.getElementById('scanPlate').value = '';
+    statusEl.textContent = 'Reading plate from image...';
+    try {
+        const worker = await Tesseract.createWorker('eng');
+        await worker.setParameters({
+            tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',
+            tessedit_pageseg_mode: '6'
+        });
+        const result = await worker.recognize(source);
+        await worker.terminate();
+        const plate = bestPlate(result.data.text);
+        if (!plate) {
+            statusEl.textContent = 'Could not read a plate. Try a closer, straighter photo.';
+            return;
+        }
+        plateBox.value = plate; syncClear();
+        document.getElementById('scanPlate').value = plate;
+        statusEl.textContent = 'OCR read: ' + plate + ' (may have errors, matching handles them). Press Search.';
+    } catch (err) {
+        statusEl.textContent = 'OCR failed (internet needed for the OCR engine): ' + err;
+    }
+}
+
+document.getElementById('plateImage').addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (typeof stopCamera === 'function' && stream) stopCamera();
+    preview.src = URL.createObjectURL(file);
+    preview.style.display = 'block';
+    fillScan(preview.src);
+    readPlate(file);
+    e.target.value = '';
+});
+
+/* ---- live camera ---- */
+const camBtn = document.getElementById('camBtn');
+const stopBtn = document.getElementById('stopBtn');
+const camWrap = document.getElementById('camWrap');
+
+function stopCamera() {
+    if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+    video.srcObject = null;
+    camWrap.style.display = 'none';
+    snapBtn.style.display = 'none';
+    stopBtn.style.display = 'none';
+    snapBtn.disabled = true;
+    camBtn.disabled = false;
+}
+
+function cameraErrorText(err) {
+    const n = err && err.name;
+    if (!window.isSecureContext) return 'Camera needs HTTPS (or localhost). Use "Choose / take photo" instead, it works on any connection.';
+    if (n === 'NotAllowedError' || n === 'SecurityError') return 'Camera permission denied. Allow camera access in the browser address bar and try again.';
+    if (n === 'NotFoundError' || n === 'OverconstrainedError') return 'No camera found on this device. Use "Choose / take photo" instead.';
+    if (n === 'NotReadableError' || n === 'AbortError') return 'Camera is busy in another app or tab. Close it and try again.';
+    return 'Camera not available: ' + (err && err.message ? err.message : err);
+}
+
+async function openStream() {
+    const tries = [
+        { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
+        { video: true, audio: false }
+    ];
+    let lastErr;
+    for (const c of tries) {
+        try { return await navigator.mediaDevices.getUserMedia(c); }
+        catch (e) { lastErr = e; if (e.name === 'NotAllowedError' || e.name === 'SecurityError') break; }
+    }
+    throw lastErr;
+}
+
+camBtn.addEventListener('click', async () => {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        statusEl.textContent = cameraErrorText(null);
+        return;
+    }
+    stopCamera();
+    camBtn.disabled = true;
+    statusEl.textContent = 'Starting camera...';
+    try {
+        stream = await openStream();
+        video.srcObject = stream;
+        video.muted = true;
+        camWrap.style.display = 'block';
+        stopBtn.style.display = 'inline-block';
+        snapBtn.style.display = 'inline-block';
+        preview.style.display = 'none';
+        try { await video.play(); } catch (e) {}
+        const ready = () => {
+            if (video.videoWidth) { snapBtn.disabled = false; statusEl.textContent = 'Fit the number plate inside the dashed box, then press Capture.'; }
+        };
+        if (video.readyState >= 2) ready(); else video.onloadedmetadata = ready;
+    } catch (err) {
+        stopCamera();
+        statusEl.textContent = cameraErrorText(err);
+    } finally {
+        if (!stream) camBtn.disabled = false;
+    }
+});
+
+stopBtn.addEventListener('click', () => { stopCamera(); statusEl.textContent = ''; });
+window.addEventListener('pagehide', stopCamera);
+document.addEventListener('visibilitychange', () => { if (document.hidden && stream) { stopCamera(); statusEl.textContent = 'Camera closed because the tab was hidden.'; } });
+document.querySelectorAll('details.more').forEach(d => d.addEventListener('toggle', () => { if (!d.open && stream) stopCamera(); }));
+
+snapBtn.addEventListener('click', () => {
+    const vw = video.videoWidth, vh = video.videoHeight;
+    if (!vw || !vh) { statusEl.textContent = 'Camera is not ready yet, wait a second.'; return; }
+    /* crop to the dashed guide box (8% sides, 34% top/bottom) */
+    const sx = Math.round(vw * 0.08), sw = Math.round(vw * 0.84);
+    const sy = Math.round(vh * 0.30), sh = Math.round(vh * 0.40);
+    canvas.width = sw; canvas.height = sh;
+    canvas.getContext('2d').drawImage(video, sx, sy, sw, sh, 0, 0, sw, sh);
+    preview.src = canvas.toDataURL('image/png');
+    preview.style.display = 'block';
+    fillScan(preview.src);
+    stopCamera();
+    readPlate(canvas);
+});
+
+/* ---- section bar: show one section of the report at a time ---- */
+const secbar = document.getElementById('secbar');
+if (secbar) {
+    secbar.addEventListener('click', e => {
+        const b = e.target.closest('button[data-filter]');
+        if (!b) return;
+        const f = b.dataset.filter;
+        secbar.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b ? 'true' : 'false'));
+        document.querySelectorAll('[data-section]').forEach(c => { c.hidden = (f !== 'all' && c.dataset.section !== f); });
+    });
+}
+
+/* ---- history: click a thumbnail to enlarge it ---- */
+const thumbs = document.getElementById('thumbs');
+if (thumbs) thumbs.addEventListener('click', e => {
+    const b = e.target.closest('button[data-src]');
+    if (!b) return;
+    document.getElementById('mainPhoto').src = b.dataset.src;
+    document.getElementById('mainCap').innerHTML = b.dataset.cap;
+    thumbs.querySelectorAll('button').forEach(x => x.removeAttribute('aria-current'));
+    b.setAttribute('aria-current', 'true');
+});
+{% if history_open %}
+{ const hb = document.querySelector('#secbar button[data-filter="history"]'); if (hb) hb.click(); }
+{% endif %}
+
+/* ---- tabs (Search / Add vehicle) ---- */
+function showTab(name, focus) {
+    ['search', 'add', 'history'].forEach(n => {
+        document.getElementById('tab-' + n).hidden = (n !== name);
+        document.getElementById('tabBtn' + n.charAt(0).toUpperCase() + n.slice(1)).setAttribute('aria-selected', n === name ? 'true' : 'false');
+    });
+    if (name !== 'search' && typeof stream !== 'undefined' && stream) stopCamera();
+    try { history.replaceState(null, '', name === 'search' ? location.pathname + location.search : '#' + name); } catch (e) {}
+    if (focus && name !== 'history') (name === 'add' ? document.getElementById('newPlate') : plateBox).focus();
+}
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab, true)));
+if (location.hash === '#add' || location.hash === '#history') showTab(location.hash.slice(1), false);
+document.querySelectorAll('.hist-again').forEach(b => b.addEventListener('click', () => {
+    plateBox.value = b.dataset.plate; syncClear(); showTab('search', false);
+    document.getElementById('scanImage').value = ''; document.getElementById('scanPlate').value = '';
+    document.getElementById('searchForm').requestSubmit();
+}));
+
+const newPlate = document.getElementById('newPlate');
+newPlate.addEventListener('input', () => {
+    const pos = newPlate.selectionStart;
+    newPlate.value = newPlate.value.toUpperCase();
+    newPlate.setSelectionRange(pos, pos);
+});
+const capField = document.querySelector('#addForm [name=capture_datetime]');
+if (capField && !capField.value) {
+    const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    capField.value = d.toISOString().slice(0, 16);
+}
+document.getElementById('addForm').addEventListener('submit', () => {
+    newPlate.value = newPlate.value.trim().toUpperCase();
+    const b = document.getElementById('addBtn');
+    b.textContent = 'Saving...';
+    setTimeout(() => { b.disabled = true; }, 0);
+});
+const checkAdded = document.getElementById('checkAddedBtn');
+if (checkAdded) checkAdded.addEventListener('click', () => {
+    plateBox.value = checkAdded.dataset.plate; syncClear();
+    showTab('search', true);
+});
+
+/* ---- theme toggle ---- */
+const themeBtn = document.getElementById('themeBtn');
+function applyThemeUI() {
+    const t = document.documentElement.getAttribute('data-theme');
+    document.getElementById('themeIcon').textContent = t === 'light' ? '☀️' : '🌙';
+    document.getElementById('themeLabel').textContent = t === 'light' ? 'Light' : 'Dark';
+    themeBtn.setAttribute('aria-label', 'Switch to ' + (t === 'light' ? 'dark' : 'light') + ' theme');
+    const m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute('content', t === 'light' ? '#f4f5f8' : '#0a0b0d');
+}
+themeBtn.addEventListener('click', () => {
+    const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem('theme', next); } catch (e) {}
+    applyThemeUI();
+});
+applyThemeUI();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,48 @@
+
+# Python virtual environments
+.venv/
+.venv-win/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Logs and runtime history
+logs/
+*.log
+
+# Local databases and database dumps
+*.db
+*.sqlite
+*.sqlite3
+*.sql
+
+# OCR temporary/debug output
+ocr_debug/
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+ocr_debug_plate.png
+
+# Private Phase 3 evidence
+phase3_evidence/
+
+static/vehicle_images/
+
+# Internal Phase 3 analysis reports
+phase3_data_profile.txt
+phase3_exact_relationships.txt
+phase3_relationship_report.txt
+phase3_schema_report.txt
+# Local image-specific OCR debugging script
+test_ocr_crop.py
