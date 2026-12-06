@@ -45,6 +45,12 @@ The application follows a modular architecture:
 5. Decision engine (`decision_engine.py`) generates the final vehicle status.
 6. History module (`history.py`) manages vehicle photographs, timelines, and local search history.
 
+
+## Application Homepage
+
+![Vehicle Management System Homepage](docs/images/homepage.png)
+
+
 ## Development Phases
 
 ### Phase 1 – Integrated Vehicle Management
